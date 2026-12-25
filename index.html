@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>جهاز CT التفاعلي</title>
+<meta name="claude:search" content="Interactive 3D CT scanner study app in Arabic and English. Students follow a blinking arrow through 20 scanner parts, nine image-formation steps, clinical tasks and a dose and image-quality simulator on real CT slices. Teal and white 3D model with a guided tour; also a CT simulator or radiology training tool.">
+<meta name="description" content="نموذج ثلاثي الأبعاد لجهاز التصوير المقطعي: 20 جزءًا ووظائفها، ومراحل تكوين الصورة، والمهام السريرية، ومحاكي الجرعة وجودة الصورة."><meta property="og:type" content="website"><meta property="og:url" content="https://abbas000omer-crypto.github.io/ct-scanner-3d/"><meta property="og:image" content="https://abbas000omer-crypto.github.io/ct-scanner-3d/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#07686d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CT 3D"><meta property="og:title" content="جهاز CT التفاعلي"><meta property="og:description" content="نموذج ثلاثي الأبعاد لجهاز التصوير المقطعي: 20 جزءًا ووظائفها، ومراحل تكوين الصورة، والمهام السريرية، ومحاكي الجرعة وجودة الصورة.">
+<style>
+:root{
+  color-scheme:light;
+  --ink:#0f3338; --muted:#4d6d71; --teal:#0b8a8f; --teal-deep:#07686d;
+  --mist:#e6f2f2; --line:#c9dfe0; --paper:#ffffff;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  font:400 15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  color:var(--ink); background:var(--mist);
+  display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) auto; height:100dvh; overflow:hidden;
+}
+#stage{direction:ltr;position:relative;min-height:0;min-width:0;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 38%,#fff 0%,#eef7f7 48%,#d8eaea 100%)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+canvas:active{cursor:grabbing}
+canvas:focus-visible{box-shadow:inset 0 0 0 3px var(--teal)}
+#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#lines line{stroke:var(--teal-deep);stroke-width:1.25}
+#lines circle{fill:#fff;stroke:var(--teal-deep);stroke-width:2}
+.tag{
+  position:absolute;left:0;top:0;white-space:nowrap;cursor:pointer;
+  font-family:inherit;font-weight:600;font-size:13px;line-height:1;color:var(--teal-deep);
+  background:var(--paper);border:1px solid var(--teal);border-radius:6px;
+  padding:0 10px;height:32px;will-change:transform;
+}
+.tag[aria-pressed=true]{background:var(--teal-deep);border-color:var(--teal-deep);color:#fff}
+.tag.dim{opacity:.4}.tag.off{display:none}
+.nolabels .tag,.nolabels #lines{display:none}
+#dock{background:var(--paper);border-top:1px solid var(--line);height:50dvh;min-height:0;min-width:0;display:flex;flex-direction:column}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--line);flex:none}
+#tabs button{border:0;background:none;font-family:inherit;font-size:13.5px;font-weight:600;color:var(--muted);min-height:46px;padding:4px 2px;cursor:pointer;border-bottom:3px solid transparent}
+#tabs button[aria-selected=true]{color:var(--teal-deep);border-bottom-color:var(--teal)}
+#body{flex:1;overflow:auto;padding:12px 16px calc(16px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 10px;padding:2px 16px 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button,.row button,.nav button,#lang{font-family:inherit;font-weight:600;font-size:13.5px;line-height:1.2;border-radius:8px;border:1px solid var(--line);background:var(--mist);color:var(--ink);cursor:pointer;min-height:40px;padding:4px 12px}
+.chips button{white-space:nowrap;flex:none}
+button[aria-pressed=true]:not(.tag){background:var(--teal-deep);border-color:var(--teal-deep);color:#fff}
+.list{list-style:none;margin:0;padding:0}
+.list button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;font-family:inherit;font-size:15px;text-align:start;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);min-height:46px;padding:6px 2px;cursor:pointer}
+.list b{font-weight:600}.list span{color:var(--teal-deep);font-size:13.5px}
+h2{font-size:18px;line-height:1.3;margin:0}
+h3{font-size:14px;margin:14px 0 2px;color:var(--teal-deep)}
+.sub{color:var(--muted);margin:0 0 4px;font-size:14px}
+p{margin:0 0 6px}
+.pts{margin:0;padding-inline-start:20px}.pts li{margin:4px 0}
+.key{direction:ltr;display:inline-block;background:var(--mist);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-weight:600;color:var(--teal-deep);margin-top:6px}
+.nav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.nav .n{margin-inline-start:auto;color:var(--muted);font-size:13.5px;font-variant-numeric:tabular-nums}
+.tasks{margin:6px 0 0;padding:0;list-style:none}
+.tasks li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.tasks i{font-style:normal;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.src{font-size:12.5px;color:var(--muted);margin-top:14px}
+.ctl{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 12px;margin-bottom:10px}
+.ctl label{font-weight:600}
+.ctl output{direction:ltr;font-variant-numeric:tabular-nums;color:var(--teal-deep);font-weight:600}
+.ctl input{grid-column:1/-1;width:100%;margin:0;height:32px;accent-color:var(--teal);cursor:pointer}
+.ends{grid-column:1/-1;display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:-2px}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+#ct{position:absolute;inset:0;background:#000;z-index:3;display:flex;flex-direction:column;align-items:center}
+#ctbox{flex:1;min-height:0;width:100%;position:relative;display:flex;justify-content:center;align-items:center}
+#ctimg{width:auto;height:100%;max-width:100%;aspect-ratio:1;object-fit:contain;cursor:default;touch-action:auto}
+.mk{position:absolute;top:50%;color:#9fdcde;font-weight:600}
+#ctTxt{position:absolute;left:10px;top:58px;color:#bfeef0;font-size:12px;line-height:1.45;pointer-events:none;background:rgba(0,0,0,.6);padding:3px 7px;border-radius:6px}
+#ctbar{flex:none;width:100%;display:flex;justify-content:space-between;gap:8px;padding:6px 10px 8px;overflow-x:auto}
+#wins{display:flex;gap:6px}
+#ctbar button,#ct3d{font-family:inherit;font-weight:600;font-size:13px;border-radius:8px;min-height:40px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+#ctbar button{background:#0d2b2f;color:#dff5f5;border:1px solid #2b5c62}
+#ctbar button[aria-pressed=true]{background:#bfeef0;color:#06292d;border-color:#bfeef0}
+#ct3d{position:absolute;left:10px;top:10px;z-index:4;background:#fff;border:1px solid var(--line);color:var(--ink)}
+.met{position:sticky;top:-12px;z-index:2;background:#fff;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:-12px -16px 8px;padding:10px 16px 8px;border-bottom:1px solid var(--line)}
+.met span{display:block;font-size:12.5px;color:var(--muted)}.met b{font-size:19px;font-weight:650;font-variant-numeric:tabular-nums}
+#why{min-height:3em}#verd{font-weight:600;color:var(--teal-deep);border-inline-start:0;margin-bottom:12px}#verd.bad{color:#a8321f}#verd.ok{color:#1d6b3f}
+.segl{margin-bottom:12px}.segl>span{display:block;font-weight:600;margin-bottom:4px}
+.seg{display:flex;gap:6px}.seg button{flex:1;font-family:inherit;font-weight:600;font-size:14px;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--mist);color:var(--ink);cursor:pointer;padding:4px}
+.src a{color:var(--teal-deep)}
+#aim{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+#aim path{fill:#f08a00;stroke:#fff;stroke-width:2.5;stroke-linejoin:round}
+@keyframes blink{0%,100%{opacity:1;transform:none}50%{opacity:.25;transform:translateX(-9px)}}
+@keyframes blinkR{0%,100%{opacity:1;transform:scaleX(-1)}50%{opacity:.25;transform:scaleX(-1) translateX(-7px)}}
+@keyframes ring{0%,100%{box-shadow:0 0 0 3px #f08a00}50%{box-shadow:0 0 0 3px #f08a0033}}
+.blink{animation:blink 1.1s ease-in-out infinite}
+#guide{flex:none;padding:8px 16px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff}
+#gNext{width:100%;min-height:48px;display:flex;align-items:center;gap:12px;border:0;border-radius:10px;background:#0f3338;color:#fff;font-family:inherit;font-weight:600;font-size:15px;line-height:1.25;padding:6px 14px;cursor:pointer;text-align:start}
+#gNext svg{width:32px;height:23px;flex:none}#gNext path{fill:#ffa726}
+[dir=rtl] #gNext svg{transform:scaleX(-1);animation-name:blinkR}
+#gTxt{flex:1}#gN{font-size:12.5px;font-weight:500;color:#b9d6d8;font-variant-numeric:tabular-nums}
+#gBar{height:4px;border-radius:2px;background:var(--mist);margin-top:7px;overflow:hidden}#gBar i{display:block;height:100%;width:0;background:#f08a00;transition:width .3s}
+.cue>label::before,.cue>span:first-child::before{content:"";display:inline-block;width:18px;height:20px;margin-inline-end:8px;vertical-align:-4px;background:#f08a00;clip-path:polygon(33% 0,67% 0,67% 45%,100% 45%,50% 100%,0 45%,33% 45%);animation:cue 1.1s ease-in-out infinite}
+@keyframes cue{0%,100%{opacity:1;transform:none}50%{opacity:.25;transform:translateY(-5px)}}
+.cue{scroll-margin:90px}.cue input,.cue .seg{border-radius:8px;animation:ring 1.1s ease-in-out infinite}.cue input{outline-offset:4px;animation:none}
+button.cue{animation:ring 1.1s ease-in-out infinite}
+#tabs button.now{animation:tabp 1.1s ease-in-out 3}@keyframes tabp{50%{background:#ffe3bd}}
+.noguide #aim,.noguide .cue::before{display:none}
+@media (prefers-reduced-motion:reduce){.blink,.cue *,.cue *::before,button.cue,#tabs button.now{animation:none!important}}
+#lang{position:absolute;right:10px;top:10px;z-index:4;background:#fff}
+[hidden]{display:none!important}
+button:focus-visible,input:focus-visible{outline:3px solid #5cc3c7;outline-offset:2px}
+#fail{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px}
+@media (min-width:820px),(orientation:landscape) and (max-height:520px){
+  body{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) minmax(300px,390px);direction:ltr}
+  #dock{height:auto;border-top:0;border-inline-start:1px solid var(--line)}
+}
+@media (prefers-reduced-motion:no-preference){.tag{transition:opacity .2s}}
+</style>
+</head>
+<body>
+<main id="stage">
+  <canvas id="c" tabindex="0" aria-label="3D model of a CT scanner. Drag or use arrow keys to rotate, pinch, scroll or use plus and minus to zoom."></canvas>
+  <svg id="lines" aria-hidden="true"></svg>
+  <svg id="aim" aria-hidden="true"><g id="aimG" style="display:none"><g class="blink"><path d="M-9 0L-33 -19L-33 -8L-62 -8L-62 8L-33 8L-33 19Z"/></g></g></svg>
+  <div id="ct" hidden><div id="ctbox"><canvas id="ctimg" width="352" height="352" role="img" aria-label="CT slice"></canvas><span class="mk" style="left:6px">R</span><span class="mk" style="right:6px">L</span></div><div id="ctTxt"></div><div id="ctbar"><div id="wins"></div><button id="ctRef" aria-pressed="false"></button></div></div>
+  <button id="ct3d" hidden></button>
+  <button id="lang" lang="en">English</button>
+  <div id="fail">WebGL is off, so the 3D model can't be shown. / خاصية الرسم ثلاثي الأبعاد متوقفة في هذا المتصفح.</div>
+</main>
+<section id="dock">
+  <div id="tabs" role="tablist"></div>
+  <div id="body">
+    <div id="view"></div>
+    <div id="ctls" hidden>
+      <div class="ctl"><label for="slide"></label><output id="slideOut" for="slide"></output>
+        <input id="slide" type="range" min="0" max="1700" step="10" value="0"><div class="ends"><span></span><span></span></div></div>
+      <div class="ctl"><label for="tilt"></label><output id="tiltOut" for="tilt"></output>
+        <input id="tilt" type="range" min="-30" max="30" step="1" value="0"><div class="ends"><span></span><span></span></div></div>
+      <div class="row"><button id="bInside"></button><button id="bSpin"></button><button id="bPatient"></button><button id="bLasers"></button><button id="bLabels"></button><button id="bReset"></button><button id="bGuide" style="grid-column:1/-1"></button></div>
+    </div>
+  </div>
+  <div id="guide"><button id="gNext"><svg viewBox="0 0 40 28" class="blink" aria-hidden="true"><path d="M38 14L22 2V9H2V19H22V26Z"/></svg><span id="gTxt"></span><bdi id="gN" dir="ltr"></bdi></button><div id="gBar"><i></i></div></div>
+</section>
+<script src="three.min.js"></script>
+<script src="images.js"></script>
+<script src="content.js"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const stage=$('stage'),canvas=$('c'),svg=$('lines');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});}
+catch(e){$('fail').style.display='grid';return;}
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,1,.1,60);
+scene.add(new THREE.HemisphereLight(0xf4fbfb,0x8fb4b6,.62));
+const sun=new THREE.DirectionalLight(0xffffff,.5);
+sun.position.set(3.2,5.5,4.2);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=5;sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;
+Object.assign(sun.shadow.camera,{left:-3.2,right:3.2,top:3.2,bottom:-3.2,near:1,far:14});
+sun.target.position.set(0,.7,.8);scene.add(sun,sun.target);
+const fill=new THREE.DirectionalLight(0xd9f4f5,.22);fill.position.set(-4,2,-3);scene.add(fill);
+
+/* ---------- helpers ---------- */
+const V0=(x,y,z)=>new THREE.Vector3(x,y,z);
+const col=h=>new THREE.Color(h).convertSRGBToLinear();
+const mat=(h,o)=>new THREE.MeshStandardMaterial(Object.assign({color:col(h),roughness:.5,metalness:.04},o||{}));
+const M={
+  white:mat('#fbfdfd'), soft:mat('#e3eded'), teal:mat('#0b8a8f'), deep:mat('#0a5a60'),
+  rotor:mat('#a9bfc2',{metalness:.3,roughness:.45}), steel:mat('#7f979b',{metalness:.45,roughness:.38}),
+  pad:mat('#2aa3a7',{roughness:.8}), dark:mat('#17363b')
+};
+function rr(w,h,r,P){
+  const s=new (P||THREE.Shape)(),x=-w/2,y=-h/2;
+  s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.absarc(x+w-r,y+r,r,-Math.PI/2,0,false);
+  s.lineTo(x+w,y+h-r);s.absarc(x+w-r,y+h-r,r,0,Math.PI/2,false);
+  s.lineTo(x+r,y+h);s.absarc(x+r,y+h-r,r,Math.PI/2,Math.PI,false);
+  s.lineTo(x,y+r);s.absarc(x+r,y+r,r,Math.PI,Math.PI*1.5,false);
+  return s;
+}
+function ext(shape,d,b,seg){
+  const g=new THREE.ExtrudeGeometry(shape,{depth:Math.max(d-2*b,.001),bevelEnabled:b>0,bevelThickness:b,bevelSize:b,bevelOffset:-b,bevelSegments:3,curveSegments:seg||24});
+  g.translate(0,0,-Math.max(d-2*b,.001)/2);return g;
+}
+function mesh(g,m,x,y,z,parent){
+  const o=new THREE.Mesh(g,m);o.position.set(x||0,y||0,z||0);o.castShadow=o.receiveShadow=true;
+  if(parent)parent.add(o);return o;
+}
+const box=(w,h,d,r,m,x,y,z,p)=>mesh(ext(rr(w,h,r),d,Math.min(r*.6,.02)),m,x,y,z,p);
+
+/* ---------- floor ---------- */
+const floor=mesh(new THREE.CircleGeometry(3.3,96),mat('#d3e8e8',{roughness:.95}),0,0,.75,scene);
+floor.rotation.x=-Math.PI/2;floor.castShadow=false;
+
+/* ---------- gantry (units are metres, isocentre 1.05 m above floor) ---------- */
+const ISO=1.05;
+const stand=new THREE.Group();scene.add(stand);
+box(2.36,.07,1.0,.03,M.soft,0,.035,0,stand);
+for(const s of[-1,1]){
+  const sh=new THREE.Shape();
+  sh.moveTo(-.42,0);sh.lineTo(.42,0);sh.lineTo(.2,ISO);sh.absarc(0,ISO,.2,0,Math.PI,false);sh.lineTo(-.42,0);
+  const p=mesh(ext(sh,.13,.015),M.white,s*1.045,.05,0,stand);p.rotation.y=Math.PI/2;
+  const hub=mesh(new THREE.CylinderGeometry(.115,.115,.03,48),M.teal,s*1.12,ISO+.05,0,stand);hub.rotation.z=Math.PI/2;
+}
+const gantry=new THREE.Group();gantry.position.y=ISO;scene.add(gantry);
+const W=1.84,R=.5;
+const circ=r=>{const p=new THREE.Path();p.absarc(0,0,r,0,Math.PI*2,true);return p;};
+const cover=mat('#fbfdfd',{transparent:true,side:THREE.DoubleSide});
+const shellM=mat('#fbfdfd');
+const liner=mat('#eef7f7',{transparent:true,side:THREE.DoubleSide});
+
+const shellS=rr(W,W,R);shellS.holes.push(rr(W-.09,W-.09,R-.045,THREE.Path));
+mesh(ext(shellS,.72,.01,40),shellM,0,0,0,gantry);
+const accentS=rr(W+.012,W+.012,R);accentS.holes.push(rr(W-.02,W-.02,R-.01,THREE.Path));
+mesh(ext(accentS,.05,0,40),M.teal,0,0,.27,gantry);
+const faceS=()=>{const s=rr(W,W,R);s.holes.push(circ(.58));return s;};
+const coverB=mat('#fbfdfd',{transparent:true,side:THREE.DoubleSide}),linerB=mat('#eef7f7',{transparent:true,side:THREE.DoubleSide});
+const back=mesh(ext(faceS(),.05,.018,64),coverB,0,0,-.375,gantry);
+const front=mesh(ext(faceS(),.05,.018,64),cover,0,0,.375,gantry);
+const prof=[[.36,0],[.36,.12],[.375,.17],[.41,.22],[.46,.28],[.52,.34],[.585,.4]];
+function lathe(sign,m){
+  const g=new THREE.LatheGeometry(prof.map(p=>new THREE.Vector2(p[0],p[1])),96);
+  g.rotateX(sign*Math.PI/2);const o=mesh(g,m,0,0,0,gantry);o.castShadow=false;return o;
+}
+const linF=lathe(1,liner);
+const linB=lathe(-1,linerB);
+const lip=mesh(new THREE.TorusGeometry(.585,.012,12,96),M.teal,0,0,.402,gantry);
+mesh(new THREE.TorusGeometry(.585,.012,12,96),M.teal,0,0,-.402,gantry);
+
+/* rotating assembly: focus 570 mm from isocentre, detector arc 1040 mm from focus */
+const rotor=new THREE.Group();gantry.add(rotor);
+const plate=new THREE.Shape();plate.absarc(0,0,.845,0,Math.PI*2,false);plate.holes.push(circ(.415));
+mesh(ext(plate,.04,.006,80),M.rotor,0,0,-.17,rotor);
+const tube=new THREE.Group();rotor.add(tube);
+const tubeM=mat('#0b8a8f',{transparent:true}),detM=mat('#0b8a8f'),panelM=mat('#0a5a60'),tubeR=mat('#0a5a60');
+const cy=(r,l,m,y,z)=>{const o=mesh(new THREE.CylinderGeometry(r,r,l,48),m,0,y,z,tube);o.rotation.x=Math.PI/2;return o;};
+const hull=cy(.115,.3,tubeM,.68,.02);cy(.122,.03,tubeR,.68,-.125);cy(.122,.03,tubeR,.68,.165);cy(.07,.04,M.steel,.68,.195);
+{ // rotating anode and cathode, visible when the housing turns transparent
+  const an=mat('#6f7f84',{metalness:.55,roughness:.35});
+  const g=new THREE.CylinderGeometry(.06,.088,.03,48);const a=mesh(g,an,0,.68,.0,tube);a.rotation.x=Math.PI/2;
+  cy(.018,.11,an,.68,-.06);cy(.04,.06,mat('#c07a3e',{metalness:.5}),.68,-.085);
+  box(.045,.045,.05,.008,mat('#e8eeee',{metalness:.4}),0,.61,.085,tube);
+}
+const bowM=mat('#cfe3e4',{metalness:.35,roughness:.3}),colM=mat('#2c4a50',{metalness:.4});
+{ const s=new THREE.Shape();s.moveTo(-.085,-.022);s.lineTo(.085,-.022);s.lineTo(.085,.026);s.bezierCurveTo(.045,.022,.03,-.012,0,-.012);s.bezierCurveTo(-.03,-.012,-.045,.022,-.085,.026);
+  mesh(ext(s,.12,.003,24),bowM,0,.522,.02,rotor); }
+for(const s of[-1,1])box(.17,.032,.05,.006,colM,0,.462,.02+s*.045,rotor);
+for(const s of[-1,1])box(.014,.032,.14,.004,colM,s*.078,.462,.02,rotor);
+const FOC=.57,SDD=1.04,HALF=26*Math.PI/180;
+const det=new THREE.Group();rotor.add(det);
+const N=25,modG=ext(rr(SDD*2*HALF/N*.86,.05,.006),.17,.004);
+for(let i=0;i<N;i++){
+  const a=-HALF+(i+.5)*2*HALF/N;
+  const m=mesh(modG,detM,Math.sin(a)*(SDD+.025),FOC-Math.cos(a)*(SDD+.025),.02,det);m.rotation.z=a;
+}
+const gridM=mat('#5d7a80',{metalness:.4});
+{ const fg=new THREE.BoxGeometry(.003,.03,.16),n=62,im=new THREE.InstancedMesh(fg,gridM,n),o=new THREE.Object3D();
+  for(let i=0;i<n;i++){const a=-HALF+(i+.5)*2*HALF/n;o.position.set(Math.sin(a)*(SDD-.02),FOC-Math.cos(a)*(SDD-.02),.02);o.rotation.z=a;o.updateMatrix();im.setMatrixAt(i,o.matrix);}
+  im.receiveShadow=true;rotor.add(im); }
+const dasM=mat('#3f8f6b');
+for(let i=0;i<9;i++){const a=-HALF+(i+.5)*2*HALF/9;const b=box(.088,.062,.17,.006,dasM,Math.sin(a)*(SDD+.16),FOC-Math.cos(a)*(SDD+.16),.0,rotor);b.rotation.z=a;
+  const c=box(.045,.03,.012,.004,M.dark,0,0,.09,b);c.castShadow=false;}
+{ // detector housing arc
+  const s=new THREE.Shape(),a0=-Math.PI/2-HALF-.02,a1=-Math.PI/2+HALF+.02;
+  s.absarc(0,0,SDD+.115,a0,a1,false);s.absarc(0,0,SDD+.055,a1,a0,true);
+  mesh(ext(s,.22,.008,48),M.deep,0,FOC,.0,det);
+}
+const hvM=mat('#e3eded'),coolM=mat('#9fc4c8',{metalness:.3});
+box(.22,.4,.22,.025,hvM,-.63,.12,.0,rotor);
+for(let i=0;i<3;i++)cy(.02,.02,M.deep,0,0,0),tube.children[tube.children.length-1].position.set(-.63,.0+i*.11,.12);
+{ const g=new THREE.Group();g.position.set(.5,.47,0);g.rotation.z=-.75;rotor.add(g);
+  box(.26,.13,.12,.02,coolM,0,0,-.05,g);
+  for(let i=0;i<9;i++)box(.012,.13,.1,.003,coolM,-.11+i*.0275,0,.06,g); }
+box(.16,.26,.16,.025,M.soft,.64,-.02,-.05,rotor);
+/* rear side: slip rings turn with the rotor, brushes and drive stay fixed */
+const slipM=mat('#c98a4b',{metalness:.55,roughness:.32});
+for(let i=0;i<5;i++){const s=new THREE.Shape(),r=.52+i*.055;s.absarc(0,0,r+.03,0,Math.PI*2,false);s.holes.push(circ(r));mesh(ext(s,.02,.002,80),slipM,0,0,-.2,rotor);}
+{ const s=new THREE.Shape();s.absarc(0,0,.8,0,Math.PI*2,false);s.holes.push(circ(.5));mesh(ext(s,.012,0,80),M.dark,0,0,-.193,rotor); }
+box(.1,.3,.07,.012,M.dark,.0,.66,-.255,gantry);
+const motM=mat('#0b8a8f',{metalness:.2});
+{ const g=new THREE.Group();g.position.set(-.72,-.72,-.24);gantry.add(g);
+  const c=(r,l,m,z)=>{const o=mesh(new THREE.CylinderGeometry(r,r,l,40),m,0,0,z,g);o.rotation.x=Math.PI/2;};
+  c(.095,.17,motM,-.0);c(.05,.05,M.steel,.11);c(.07,.02,M.steel,-.09); }
+const fanS=new THREE.Shape();fanS.moveTo(0,0);fanS.absarc(0,0,SDD,-Math.PI/2-HALF,-Math.PI/2+HALF,false);fanS.lineTo(0,0);
+const beam=new THREE.Mesh(new THREE.ShapeGeometry(fanS,40),new THREE.MeshBasicMaterial({color:0x19b5bb,transparent:true,opacity:.26,side:THREE.DoubleSide,depthWrite:false}));
+beam.position.set(0,FOC,.02);beam.visible=false;beam.renderOrder=3;rotor.add(beam);
+
+/* control panels, one each side of the bore; live screen */
+const scr=document.createElement('canvas');scr.width=256;scr.height=200;
+const sx=scr.getContext('2d'),scrT=new THREE.CanvasTexture(scr);scrT.encoding=THREE.sRGBEncoding;
+const panels=new THREE.Group();gantry.add(panels);
+for(const s of[-1,1]){
+  const g=new THREE.Group();g.position.set(s*.752,0,.415);panels.add(g);
+  box(.2,.4,.035,.03,panelM,0,0,0,g);
+  const d=new THREE.Mesh(new THREE.PlaneGeometry(.164,.128),new THREE.MeshBasicMaterial({map:scrT}));d.position.set(0,.11,.0185);g.add(d);
+  for(let r=0;r<3;r++)for(let c=0;c<2;c++){
+    const b=mesh(new THREE.CylinderGeometry(.022,.022,.012,28),r===2&&c===1?M.pad:M.white,-.038+c*.076,-.01-r*.063,.021,g);
+    b.rotation.x=Math.PI/2;b.castShadow=false;
+  }
+}
+const stopM=mat('#d8453b');
+for(const s of[-1,1]){const y=mesh(new THREE.CylinderGeometry(.045,.045,.014,36),mat('#f2c230'),s*.75,-.42,.408,gantry),b=mesh(new THREE.CylinderGeometry(.03,.026,.04,36),stopM,s*.75,-.42,.43,gantry);y.rotation.x=b.rotation.x=Math.PI/2;}
+/* positioning lasers */
+const laserM=mat('#d8453b'),lasers=new THREE.Group();gantry.add(lasers);
+{ const em=(x,y)=>{const o=mesh(new THREE.CylinderGeometry(.02,.02,.02,24),laserM,x,y,.408,lasers);o.rotation.x=Math.PI/2;};
+  em(0,.74);em(-.75,.32);em(.75,.32);
+  const lm=new THREE.MeshBasicMaterial({color:0xff3b30,transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false}),ln=new THREE.MeshBasicMaterial({color:0xff3b30});
+  const tri=(a,b,c)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([...a,...b,...c],3));lasers.add(new THREE.Mesh(g,lm));
+    const p=new THREE.Vector3(...b),q=new THREE.Vector3(...c),L=new THREE.Mesh(new THREE.CylinderGeometry(.0035,.0035,p.distanceTo(q),8),ln);
+    L.position.copy(p).add(q).multiplyScalar(.5);L.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),q.sub(p).normalize());lasers.add(L);};
+  tri([0,.74,.42],[0,.12,.6],[0,.12,1.35]);tri([0,.74,.42],[-.26,.12,.8],[.26,.12,.8]);
+  for(const s of[-1,1])tri([s*.75,.32,.42],[s*.24,.0,.6],[s*.24,.0,1.35]); }
+let scrKey='';
+function drawScreen(t,mm){
+  const k=t+'|'+mm;if(k===scrKey)return;scrKey=k;
+  sx.fillStyle='#06292d';sx.fillRect(0,0,256,200);
+  sx.fillStyle='#7fd6d9';sx.font='600 28px system-ui,sans-serif';sx.fillText('Tilt',18,40);sx.fillText('Table',18,132);
+  sx.fillStyle='#fff';sx.font='600 48px system-ui,sans-serif';sx.fillText(t+'°',18,86);sx.fillText(mm+' mm',18,180);
+  scrT.needsUpdate=true;
+}
+
+/* ---------- patient table ---------- */
+const tableBase=new THREE.Group();scene.add(tableBase);
+box(.62,.07,1.5,.03,M.soft,0,.035,1.95,tableBase);
+box(.44,.62,1.15,.06,M.white,0,.37,1.95,tableBase);
+box(.452,.05,1.16,.02,M.teal,0,.5,1.95,tableBase);
+box(.5,.15,1.4,.05,M.white,0,.755,1.92,tableBase);
+const top=new THREE.Group();scene.add(top);          // local z=0 is the head end
+const TY=ISO-.2;
+box(.42,.045,2.3,.02,M.white,0,TY+.005,1.15,top);
+box(.385,.035,1.85,.016,M.pad,0,TY+.042,1.33,top);
+for(const s of[-1,1])box(.018,.03,2.24,.008,M.teal,s*.212,TY+.005,1.15,top);
+{ // head holder
+  const s=new THREE.Shape();s.absarc(0,0,.135,Math.PI*1.04,Math.PI*1.96,false);s.absarc(0,0,.112,Math.PI*1.96,Math.PI*1.04,true);
+  mesh(ext(s,.26,.004,32),M.pad,0,TY+.165,.2,top);
+}
+/* patient: neutral mannequin, lying supine, head at local z=.2 */
+const patient=new THREE.Group();top.add(patient);
+const holder=top.children.filter(o=>o!==patient).pop();
+const armsDown=new THREE.Group(),armsUp=new THREE.Group();patient.add(armsDown,armsUp);
+{ const skin=mat('#e2c9b6',{roughness:.7}),gown=mat('#a9d8da',{roughness:.85}),Y=TY+.06;
+  const limb=(p,q,r1,r2,m,g)=>{const a=V0(...p),b=V0(...q),L=a.distanceTo(b),pts=[];
+    for(let i=0;i<=8;i++){const t=i/8*Math.PI/2;pts.push(new THREE.Vector2(r1*Math.sin(t)+1e-4,-r1*Math.cos(t)));}
+    for(let i=0;i<=8;i++){const t=i/8*Math.PI/2;pts.push(new THREE.Vector2(r2*Math.cos(t)+1e-4,L+r2*Math.sin(t)));}
+    const o=mesh(new THREE.LatheGeometry(pts,28),m,p[0],p[1],p[2],g||patient);o.quaternion.setFromUnitVectors(V0(0,1,0),b.sub(a).normalize());return o;};
+  const ell=(x,y,z,a,b,c,m)=>{const o=mesh(new THREE.SphereGeometry(1,40,28),m,x,y,z,patient);o.scale.set(a,b,c);return o;};
+  ell(0,Y+.115,.2,.076,.1,.112,skin);ell(0,Y+.21,.225,.012,.022,.016,skin);
+  limb([0,Y+.095,.28],[0,Y+.095,.4],.052,.058,skin);
+  const secs=[[.36,.06,.05],[.385,.13,.075],[.43,.19,.095],[.52,.195,.112],[.64,.175,.112],[.76,.155,.102],[.88,.17,.105],[.98,.178,.105],[1.06,.17,.095],[1.1,.12,.07]];
+  { const n=40,pos=[],idx=[];const add=(z,a,b)=>{for(let i=0;i<n;i++){const t=i/n*Math.PI*2,c=Math.cos(t),s=Math.sin(t);pos.push(Math.sign(c)*Math.pow(Math.abs(c),.85)*a,Y+.108+s*b,z);}};
+    const at=u=>{const i=Math.min(Math.floor(u),secs.length-2),t=u-i,p=secs[Math.max(i-1,0)],q=secs[i],r=secs[i+1],w=secs[Math.min(i+2,secs.length-1)];
+      return[0,1,2].map(k=>.5*(2*q[k]+(r[k]-p[k])*t+(2*p[k]-5*q[k]+4*r[k]-w[k])*t*t+(3*q[k]-p[k]-3*r[k]+w[k])*t*t*t));};
+    const m=54;for(let j=0;j<=m;j++)add(...at(j/m*(secs.length-1)));
+    for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n;idx.push(a,b,a+n,b,b+n,a+n);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+    mesh(g,mat('#a9d8da',{roughness:.85,side:THREE.DoubleSide}),0,0,0,patient); }
+  for(const s of[-1,1]){
+    limb([s*.09,Y+.095,1.05],[s*.095,Y+.08,1.3],.086,.068,gown);
+    limb([s*.095,Y+.08,1.28],[s*.095,Y+.06,1.7],.055,.036,skin);
+    const f=ell(s*.1,Y+.1,1.74,.036,.085,.04,skin);f.rotation.x=.15;
+    limb([s*.2,Y+.11,.45],[s*.235,Y+.08,.72],.046,.036,gown,armsDown);limb([s*.235,Y+.08,.72],[s*.215,Y+.065,.97],.034,.026,skin,armsDown);limb([s*.215,Y+.065,1.0],[s*.21,Y+.06,1.06],.03,.022,skin,armsDown);
+    limb([s*.19,Y+.11,.44],[s*.215,Y+.16,.2],.046,.036,gown,armsUp);limb([s*.215,Y+.16,.2],[s*.06,Y+.13,.02],.034,.025,skin,armsUp);
+  }
+}
+/* QC phantom on the head end */
+const phantom=new THREE.Group();top.add(phantom);const phM=mat('#bfe6ea',{transparent:true,opacity:.62,roughness:.15});
+{ const c=(r,l,m,x,y,z)=>{const o=mesh(new THREE.CylinderGeometry(r,r,l,64),m,x,y,z,phantom);o.rotation.x=Math.PI/2;return o;};
+  c(.1,.2,phM,0,TY+.165,.2);c(.106,.02,M.deep,0,TY+.165,.3);
+  const cs=['#ffffff','#17363b','#c98a4b','#0b8a8f'];cs.forEach((h,i)=>c(.016,.16,mat(h),Math.cos(i*Math.PI/2+.78)*.055,TY+.165+Math.sin(i*Math.PI/2+.78)*.055,.19)); }
+let AXC,AXT;
+/* control room, power cabinet, injector */
+const room=new THREE.Group();scene.add(room);
+const consM=mat('#0b8a8f'),recM=mat('#e3eded'),pduM=mat('#d5e4e5'),injM=mat('#fbfdfd');
+{ box(.8,.05,1.7,.02,M.white,-3.05,.74,.9,room);for(const z of[.12,1.68])box(.7,.72,.05,.02,M.soft,-3.05,.36,z,room);
+  const scrs=[drawAxial(),drawParams()];
+  [.52,1.24].forEach((z,i)=>{const g=new THREE.Group();g.position.set(-2.92,1.08,z);g.rotation.y=-Math.PI/2+(i?.14:-.14);room.add(g);
+    box(.64,.42,.035,.02,consM,0,0,0,g);const p=new THREE.Mesh(new THREE.PlaneGeometry(.59,.37),new THREE.MeshBasicMaterial({map:scrs[i]}));p.position.z=.0185;g.add(p);
+    box(.06,.2,.03,.01,M.steel,0,-.22,-.03,g);box(.22,.015,.16,.007,M.steel,0,-.3075,0,g);});
+  box(.16,.02,.46,.008,M.soft,-3.28,.775,.85,room);box(.07,.025,.05,.01,M.soft,-3.28,.777,1.2,room);
+  const st=mesh(new THREE.CylinderGeometry(.03,.026,.035,28),stopM,-3.26,.78,.42,room);
+  // lead-glass window
+  box(.07,.85,2.3,.02,M.white,-2.35,.425,.9,room);
+  const gl=box(.03,1.1,2.2,.01,mat('#9fd4d8',{transparent:true,opacity:.22}),-2.35,1.4,.9,room);gl.castShadow=false;
+  box(.07,.06,2.3,.02,M.white,-2.35,1.98,.9,room);
+  box(.6,1.25,.7,.03,recM,-3.05,.625,-.75,room);for(let i=0;i<6;i++)box(.012,.03,.5,.004,M.deep,-3.355,.35+i*.13,-.75,room);box(.012,.05,.05,.004,M.pad,-3.355,1.12,-.98,room);
+  box(.6,1.65,.8,.03,pduM,-2.0,.825,-1.15,room);box(.02,1.4,.66,.006,M.white,-2.305,.84,-1.15,room);box(.02,.16,.24,.006,M.deep,-2.318,1.3,-1.15,room);
+  const g=new THREE.Group();g.position.set(-.85,0,1.35);room.add(g);
+  for(let i=0;i<4;i++){const a=box(.3,.04,.05,.012,M.steel,Math.cos(i*Math.PI/2)*.13,.05,Math.sin(i*Math.PI/2)*.13,g);a.rotation.y=-i*Math.PI/2;}
+  mesh(new THREE.CylinderGeometry(.018,.022,1.1,24),M.steel,0,.58,0,g);
+  const h=new THREE.Group();h.position.y=1.18;h.rotation.z=-.35;g.add(h);box(.26,.2,.2,.03,injM,0,0,0,h);
+  for(const s of[-1,1]){const y=mesh(new THREE.CylinderGeometry(.034,.034,.2,32),mat(s<0?'#bfe6ea':'#e6c98f',{transparent:true,opacity:.8}),.22,0,s*.05,h);y.rotation.z=Math.PI/2;
+    const n=mesh(new THREE.CylinderGeometry(.006,.03,.04,24),M.white,.34,0,s*.05,h);n.rotation.z=-Math.PI/2;}
+}
+function tex(c){const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;}
+function drawAxial(){ // schematic head slices, not patient data
+  const c=document.createElement('canvas');c.width=944;c.height=592;const x=c.getContext('2d');x.fillStyle='#050b0c';x.fillRect(0,0,944,592);
+  const E=(cx,cy,a,b,f,r)=>{x.beginPath();x.ellipse(cx,cy,a,b,r||0,0,7);x.fillStyle=f;x.fill();};
+  const ax=(cx,cy,k)=>{E(cx,cy,150*k,185*k,'#777');E(cx,cy,143*k,178*k,'#f4f4f4');E(cx,cy,127*k,162*k,'#6f6f6f');E(cx,cy,116*k,150*k,'#828282');
+    x.fillStyle='#4a4a4a';x.fillRect(cx-1.5*k,cy-150*k,3*k,90*k);x.fillRect(cx-1.5*k,cy+75*k,3*k,75*k);
+    E(cx-20*k,cy-32*k,10*k,38*k,'#2c2c2c',.35);E(cx+20*k,cy-32*k,10*k,38*k,'#2c2c2c',-.35);E(cx-34*k,cy+48*k,9*k,34*k,'#2c2c2c',-.4);E(cx+34*k,cy+48*k,9*k,34*k,'#2c2c2c',.4);
+    E(cx-40*k,cy+6*k,18*k,24*k,'#959595');E(cx+40*k,cy+6*k,18*k,24*k,'#959595');E(cx,cy+55*k,4*k,5*k,'#eee');};
+  ax(300,300,1.45);x.save();x.beginPath();x.rect(600,20,330,270);x.clip();E(765,165,110,125,'#f4f4f4');E(765,165,99,114,'#808080');E(745,150,16,30,'#2c2c2c',.3);E(785,150,16,30,'#2c2c2c',-.3);x.restore();
+  E(765,440,130,112,'#f4f4f4');E(765,440,119,101,'#808080');E(765,430,46,15,'#2c2c2c',-.1);E(815,500,34,24,'#969696');
+  x.strokeStyle='#1d5256';x.lineWidth=3;x.strokeRect(588,8,346,284);x.strokeRect(588,300,346,284);x.strokeRect(8,8,572,576);
+  x.fillStyle='#7fd6d9';x.font='600 24px system-ui,sans-serif';x.fillText('AXIAL',24,42);x.fillText('WW 80  WL 40',24,570);x.fillText('CORONAL',602,42);x.fillText('SAGITTAL',602,334);AXC=c;AXT=tex(c);return AXT;}
+function drawParams(){const c=document.createElement('canvas');c.width=944;c.height=592;const x=c.getContext('2d');x.fillStyle='#06292d';x.fillRect(0,0,944,592);
+  x.fillStyle='#0b8a8f';x.fillRect(0,0,944,74);x.fillStyle='#fff';x.font='600 34px system-ui,sans-serif';x.fillText('Protocol (example)',28,50);
+  [['Tube voltage','120 kVp'],['Tube current','Auto mA'],['Rotation time','0.5 s'],['Pitch','1.0'],['Slice thickness','1.25 mm'],['Reconstruction','IR'],['Dose check','CTDIvol / DLP']].forEach((r,i)=>{const y=134+i*66;
+    x.fillStyle='#9fdcde';x.font='500 30px system-ui,sans-serif';x.fillText(r[0],28,y);x.fillStyle='#fff';x.font='600 32px system-ui,sans-serif';x.fillText(r[1],500,y);x.fillStyle='#0e454a';x.fillRect(28,y+20,888,2);});return tex(c);}
+const HOME=.65;
+
+/* ---------- parts in 3D: owner, anchor, label direction, materials, camera ---------- */
+const V=V0;
+const P3={
+ tube:[rotor,[0,.7,.2],[.55,-1],[tubeM,tubeR],{d:1.7,th:.55,ph:1.2}],
+ hv:[rotor,[-.66,.22,.12],[-.8,-1],[hvM],{d:2.1,th:.62,ph:1.2}],
+ bow:[rotor,[.07,.53,.08],[1,-.7],[bowM],{d:1.15,th:.4,ph:1.25}],
+ col:[rotor,[-.06,.462,.1],[-1,.8],[colM],{d:1.15,th:.4,ph:1.4}],
+ cool:[rotor,[.52,.5,.1],[1,-.8],[coolM],{d:1.9,th:.4,ph:1.25}],
+ grid:[rotor,[.2,-.435,.1],[.8,-1],[gridM],{d:1.4,th:.4,ph:.95}],
+ det:[rotor,[-.28,-.45,.11],[-.9,-.9],[detM],{d:2,th:-.3,ph:1.05}],
+ das:[rotor,[0,-.63,.1],[.3,1.1],[dasM],{d:1.8,th:.25,ph:1.25}],
+ gantry:[gantry,[-.62,.72,.4],[-.5,-1],[M.white,cover,coverB,shellM],{d:5.4,th:.6,ph:1.2}],
+ slip:[rotor,[-.55,.42,-.21],[.6,-1],[slipM],{d:3.6,th:2.65,ph:1.25}],
+ motor:[gantry,[-.72,-.72,-.34],[.7,.9],[motM],{d:2.2,th:2.75,ph:1.2}],
+ table:[top,[.2,TY+.05,1.9],[-.1,1.25],[M.pad],{d:5.2,th:.95,ph:1.1}],
+ laser:[gantry,[0,.74,.42],[-.7,-1],[laserM],{d:4.2,th:.8,ph:1.15,t:[0,1.15,.75]}],
+ panel:[gantry,[.752,-.03,.44],[1,-.95],[panelM],{d:1.5,th:.3,ph:1.35}],
+ estop:[gantry,[.75,-.42,.45],[1,.8],[stopM],{d:1.4,th:.35,ph:1.3}],
+ console:[room,[-3,1.28,.55],[-.2,-1.2],[consM],{d:2.9,th:-1.35,ph:1.2,t:[-3,1.02,.9]}],
+ recon:[room,[-3.1,1.25,-.75],[-.5,-1],[recM],{d:3.2,th:-1.15,ph:1.2,t:[-3,.7,-.7]}],
+ pdu:[room,[-2.1,1.65,-1.1],[.4,-1],[pduM],{d:3.8,th:-.9,ph:1.2,t:[-2,.85,-1.1]}],
+ inj:[room,[-.72,1.24,1.36],[.4,-1.2],[injM],{d:2.4,th:.1,ph:1.2,t:[-.75,.95,1.35]}],
+ phantom:[top,[0,TY+.27,.2],[.6,-1],[phM],{d:1.9,th:.8,ph:1.15}]
+};
+const INNER=['tube','hv','bow','col','cool','grid','det','das'],REAR=['slip','motor'],NOTABLE=INNER.concat(REAR);
+const NS='http://www.w3.org/2000/svg';
+const parts=PARTS.map(q=>{
+  const a=P3[q.k],p=Object.assign({},q,{o:a[0],at:V(...a[1]),dir:a[2],mats:a[3],cam:a[4]});
+  p.el=document.createElement('button');p.el.className='tag off';p.el.textContent=q.en;p.el.lang='en';
+  p.el.addEventListener('click',()=>{tab=0;group=p.g;part=part===p?null:p;show();});stage.appendChild(p.el);
+  p.line=document.createElementNS(NS,'line');p.dot=document.createElementNS(NS,'circle');p.dot.setAttribute('r',3.5);svg.append(p.line,p.dot);
+  p.w=90;return p;
+});
+const byK=k=>parts.find(p=>p.k===k);
+
+/* ---------- state ---------- */
+let L=0,tab=0,group='prod',part=null,step=0,task=0,first=true;
+let spinK=1,sweepK=1,dirty=true,inside=true,spinning=false,sweep=null,sweepT=0,close=false,hl=[],labelsOn=true;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const st={slide:0,tilt:0},goal={slide:0,tilt:0};
+const orb={th:.72,ph:1.2,d:6.9,x:0,y:.88,z:.78},orbG=Object.assign({},orb);
+const lim=(v,a,b)=>Math.min(b,Math.max(a,v));
+const fmt=t=>(t>0?'+':t<0?'−':'')+Math.abs(t);
+const amber=col('#f0a020');
+function setHL(ks){
+  for(const p of parts)for(const m of p.mats){m.emissive.setRGB(0,0,0);}
+  hl=ks||[];
+  for(const k of hl){const p=byK(k);for(const m of p.mats){m.emissive.copy(amber);m.emissiveIntensity=k==='gantry'?.16:.5;}}
+  hull.material.opacity=hl.includes('tube')?.38:1;hull.material.depthWrite=!hl.includes('tube');
+}
+function setLabels(ks){for(const p of parts){p.on=ks.includes(p.k);if(!p.on)p.x=null;p.el.classList.toggle('off',!p.on||!labelsOn);p.el.setAttribute('aria-pressed',p===part&&tab===0);if(p.on)p.w=p.el.offsetWidth||p.w;}}
+function sync(){
+  $('slide').value=Math.round(goal.slide*1000);$('tilt').value=goal.tilt;outs();
+  const on=(i,v)=>$(i).setAttribute('aria-pressed',!!v);
+  on('bInside',inside);on('bSpin',spinning);on('bPatient',patient.visible);on('bLasers',lasers.visible);on('bLabels',labelsOn);
+}
+function outs(){$('slideOut').textContent=Math.round(goal.slide*1000)+' mm';$('tiltOut').textContent=fmt(goal.tilt)+'°';}
+const camTo=c=>{const t=c.t;orbG.x=t[0];orbG.y=t[1];orbG.z=t[2];orbG.d=c.d;orbG.ph=c.ph;
+  orbG.th=c.th+Math.round((orb.th-c.th)/(2*Math.PI))*2*Math.PI;};
+/* one function sets the whole scene */
+function setScene(o){
+  const tbl=!o.notable;top.visible=tableBase.visible=tbl;
+  patient.visible=!!o.patient&&!o.phantom;phantom.visible=!!o.phantom;holder.visible=!(o.ff&&o.patient)&&!o.phantom;
+  armsUp.visible=!!o.arms;armsDown.visible=!o.arms;
+  patient.rotation.y=o.ff?Math.PI:0;patient.position.z=o.ff?1.88:0;
+  lasers.visible=!!o.lasers;room.visible=!!o.room;
+  spinning=!!o.spin&&!still;beam.visible=(!!o.beam||!!o.spin)&&!o.nobeam;
+  if(!spinning)rotor.rotation.z=0;
+  sweep=o.sweep&&!still?o.sweep:null;sweepT=0;
+  goal.slide=o.sweep?(still?(o.sweep[0]+o.sweep[1])/2:o.sweep[0]):(o.slide||0);
+  goal.tilt=o.tilt||0;inside=o.inside!==false;close=!!o.close;
+  setHL(o.hl);setLabels(o.labels||[]);if(o.cam)camTo(o.cam);
+  floor.scale.setScalar(o.room?1.45:1);floor.position.x=o.room?-1.1:0;
+  sync();dirty=true;
+}
+const MAIN=['gantry','tube','det','panel','table'];
+const HOMEC={t:[0,.88,.78],d:6.9,th:.72,ph:1.2};
+const GCAM={prod:{t:[0,1.35,.05],d:3.7,th:.35,ph:1.25},det:{t:[0,.62,.05],d:3.2,th:.3,ph:1.05},mech:{t:[0,1.05,-.05],d:5.2,th:2.6,ph:1.2},pos:{t:[0,1,.65],d:6.2,th:.72,ph:1.15},sys:{t:[-1.75,.75,.45],d:8.8,th:-.75,ph:1.0}};
+function partCam(p){const c=p.cam;if(c.t)return c;
+  let v=p.at.clone();if(p.o===gantry||p.o===rotor)v.y+=ISO;if(p.o===top)v.z+=HOME;
+  if(p.k==='gantry'){v.set(0,1.05,0);}if(p.k==='table')v.set(0,.75,1.6);if(p.k==='slip')v.set(0,1.05,-.2);
+  return Object.assign({t:[v.x,v.y,v.z]},c);}
+
+/* ---------- text panel ---------- */
+const T=(a,e)=>L?e:a;
+const TABS=[['الأجزاء','Parts'],['الوظائف','Functions'],['المهام','Tasks'],['التحكم','Controls'],['المحاكي','Simulator']];
+$('tabs').innerHTML=TABS.map((_,i)=>'<button role="tab" data-t="'+i+'"></button>').join('');
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=+b.dataset.t;part=null;first=false;simQ=ctlQ=0;show();};
+const view=$('view');
+function show(keep){
+  document.documentElement.lang=L?'en':'ar';$('dock').dir=L?'ltr':'rtl';$('dock').lang=L?'en':'ar';$('lang').textContent=L?'العربية':'English';$('lang').lang=L?'ar':'en';
+  [...$('tabs').children].forEach((b,i)=>{b.textContent=TABS[i][L];b.style.order=i===3?5:i;b.setAttribute('aria-selected',i===tab);});
+  $('ctls').hidden=tab!==3;view.hidden=tab===3;
+  let h='';
+  if(tab===0){
+    if(part){
+      const i=parts.indexOf(part);
+      h='<div class="nav"><button data-a="list">'+T('القائمة','List')+'</button><button data-a="p-1">'+T('السابق','Previous')+'</button><span class="n" dir="ltr">'+(i+1)+' / '+parts.length+'</span></div>'+
+       '<h2>'+T(part.ar,part.en)+'</h2>'+(L?'':'<p class="sub" lang="en" dir="ltr" style="text-align:right">'+part.en+'</p>')+
+       '<h3>'+T('الوظيفة','Function')+'</h3><p>'+part.f[L]+'</p><h3>'+T('نقاط الدراسة','Study points')+'</h3><ul class="pts">'+part.s[L].map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+    }else h='<div class="chips">'+GROUPS.map(g=>'<button data-g="'+g[0]+'" aria-pressed="'+(g[0]===group&&!first)+'">'+g[1+L]+'</button>').join('')+'</div>'+
+       '<ul class="list">'+parts.filter(p=>p.g===group).map(p=>'<li><button data-p="'+p.k+'"><b>'+T(p.ar,p.en)+'</b>'+(L?'':'<span lang="en" dir="ltr">'+p.en+'</span>')+'</button></li>').join('')+'</ul>';
+  }else if(tab===1){
+    const q=STEPS[step];
+    h='<div class="nav"><button data-a="s-1"'+(step?'':' disabled style="opacity:.45"')+'>'+T('السابق','Previous')+'</button><span class="n" dir="ltr">'+(step+1)+' / '+STEPS.length+'</span></div>'+
+      '<h2>'+T(q.ar,q.en)+'</h2>'+(L?'':'<p class="sub" lang="en" dir="ltr" style="text-align:right">'+q.en+'</p>')+'<p>'+q.t[L]+'</p><span class="key">'+q.x+'</span>';
+  }else if(tab===2){
+    const q=TASKS[task];
+    h='<div class="chips">'+TASKS.map((t,i)=>'<button data-k="'+i+'" aria-pressed="'+(i===task)+'">'+T(t.ar,t.en)+'</button>').join('')+'</div>'+
+      '<h2>'+T(q.ar,q.en)+'</h2><p class="sub">'+q.n[L]+'</p><ul class="tasks">'+q.l.map(x=>'<li><span>'+x[L]+'</span>'+(x[2]?'<i>'+T('اختياري','Elective')+'</i>':'')+'</li>').join('')+'</ul>'+
+      '<p class="src">'+T('القائمة ملخصة من كفاءات شهادة CTIC لعام 2026 (CAMRT). مادة تعليمية مستقلة، غير معتمدة من CAMRT.','Summarized from the 2026 CTIC clinical competencies (CAMRT). Independent study material, not endorsed by CAMRT.')+'</p>';
+  }else if(tab===4)h=simHTML();
+  else{
+    const lb=document.querySelectorAll('#ctls label'),en=document.querySelectorAll('#ctls .ends span');
+    lb[0].textContent=T('موضع الطاولة','Table position');lb[1].textContent=T('إمالة البوابة','Gantry tilt');
+    [T('خارج','Out'),T('داخل','In'),T('بعيدًا عن الطاولة','Away from table'),T('نحو الطاولة','Toward table')].forEach((t,i)=>en[i].textContent=t);
+    [['bInside','عرض الداخل','See inside'],['bSpin','دوران الأنبوب','Rotate tube'],['bPatient','المريض','Patient'],['bLasers','الليزر','Lasers'],['bLabels','الأسماء','Labels'],['bReset','إعادة ضبط','Reset'],['bGuide','السهم الإرشادي','Guide arrow']].forEach(b=>$(b[0]).textContent=T(b[1],b[2]));
+  }
+  const c=view.querySelector('.chips'),old=c?c.scrollLeft:0,prev=show.sl||0;
+  view.innerHTML=h;if(!keep)$('body').scrollTop=0;
+  const pr=view.querySelector('.chips [aria-pressed=true]');if(pr)pr.scrollIntoView({block:'nearest',inline:'center'});
+  guideUI();
+  if(tab===4)simShow();else{view.oninput=null;$('ct').hidden=$('ct3d').hidden=true;spinK=sweepK=1;}
+  cue();if(keep)return;
+  if(tab===0){
+    if(part){const k=part.k;setScene({notable:NOTABLE.includes(k),beam:['bow','col','grid'].includes(k),lasers:k==='laser',room:part.g==='sys'&&k!=='phantom',phantom:k==='phantom',patient:k==='laser',hl:[k],labels:[k],close:INNER.includes(k),cam:partCam(part)});}
+    else if(first)setScene({labels:MAIN,cam:HOMEC});
+    else setScene({notable:NOTABLE.includes(parts.find(p=>p.g===group).k)||group==='mech',room:group==='sys',phantom:group==='sys',lasers:group==='pos',labels:parts.filter(p=>p.g===group).map(p=>p.k),cam:GCAM[group]});
+  }else if(tab===1)setScene(STEPS[step].sc);
+  else if(tab===2)setScene(TASKS[task].sc);
+  else if(tab===4){setScene({patient:1,arms:1,spin:1,sweep:[1.05,1.6],labels:['tube','det'],cam:{t:[0,1.05,.5],d:5.4,th:.6,ph:1.1}});spinK=.5/SIM.rot;sweepK=SIM.pitch*.5/SIM.rot;}
+  else setScene({labels:MAIN,cam:HOMEC});
+}
+view.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.sk){const v=d.sk==='ex'?d.sv:+d.sv;if(d.sk==='ex'){SIM.ex=v;SIM.win=0;simUI();simStage();simDraw();}else setParam(d.sk,v);}
+  else if(d.g){group=d.g;first=false;show();}
+  else if(d.p){part=byK(d.p);first=false;show();}
+  else if(d.k){task=+d.k;show();}
+  else if(d.a==='list'){part=null;show();}
+  else if(d.a==='p1'||d.a==='p-1'){part=parts[(parts.indexOf(part)+(+d.a.slice(1))+parts.length)%parts.length];group=part.g;show();}
+  else if(d.a==='s1'||d.a==='s-1'){step=lim(step+(+d.a.slice(1)),0,STEPS.length-1);show();}
+};
+$('lang').onclick=()=>{L=L?0:1;show(true);};
+$('slide').oninput=()=>{sweep=null;goal.slide=+$('slide').value/1000;outs();dirty=true;};
+$('tilt').oninput=()=>{goal.tilt=+$('tilt').value;outs();dirty=true;};
+$('bInside').onclick=()=>{inside=!inside;sync();dirty=true;};
+$('bSpin').onclick=()=>{spinning=!spinning;beam.visible=spinning;if(spinning)inside=true;sync();dirty=true;};
+$('bPatient').onclick=()=>{patient.visible=!patient.visible;sync();dirty=true;};
+$('bLasers').onclick=()=>{lasers.visible=!lasers.visible;sync();dirty=true;};
+$('bLabels').onclick=()=>{labelsOn=!labelsOn;stage.classList.toggle('nolabels',!labelsOn);for(const p of parts)p.el.classList.toggle('off',!p.on||!labelsOn);sync();dirty=true;};
+$('bReset').onclick=()=>show();
+
+/* ---------- orbit ---------- */
+function turn(dx,dy){orbG.th-=dx*.0075;orbG.ph=lim(orbG.ph-dy*.0065,.12,1.54);dirty=true;}
+function zoom(f){orbG.d=lim(orbG.d*f,.9,13);dirty=true;}
+const ptr=new Map();let pinch=0;
+const gap=()=>{const[a,b]=[...ptr.values()];return Math.hypot(a.x-b.x,a.y-b.y);};
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size===2)pinch=gap();});
+canvas.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(ptr.size===1)turn(dx,dy);else if(ptr.size===2){const d=gap();if(d>0&&pinch>0)zoom(pinch/d);pinch=d;}});
+const up=e=>{ptr.delete(e.pointerId);if(ptr.size===2)pinch=gap();};
+canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(lim(e.deltaY,-120,120)*.0012));},{passive:false});
+canvas.addEventListener('keydown',e=>{const k={ArrowLeft:[-24,0],ArrowRight:[24,0],ArrowUp:[0,-24],ArrowDown:[0,24]}[e.key];
+  if(k)turn(k[0],k[1]);else if(e.key==='+'||e.key==='=')zoom(.9);else if(e.key==='-')zoom(1.1);else return;e.preventDefault();});
+
+/* ---------- guide: one path through the whole app, led by a blinking arrow ---------- */
+let guideOn=true,simQ=0,ctlQ=0,lastTab=0;
+const SQ=[['ma','جرّب تغيير mA','Try changing mA'],['kv','جرّب تغيير kVp','Try changing kVp'],['pitch','جرّب تغيير Pitch','Try changing pitch'],['rot','جرّب زمن الدورة','Try rotation time'],['th','جرّب سماكة الشريحة','Try slice thickness'],['ir','قارن بين FBP وIR','Compare FBP and IR'],['cmp','قارن بالصورة المرجعية','Compare with the reference']];
+const CQ=[['slide','حرّك الطاولة','Move the table'],['tilt','أمِل البوابة','Tilt the gantry']];
+const B1=parts.length,B2=B1+STEPS.length,B3=B2+TASKS.length,B4=B3+SQ.length,END=B4+CQ.length;
+const cur=()=>tab===0?(part?parts.indexOf(part):first?-1:parts.findIndex(p=>p.g===group)-1):tab===1?B1+step:tab===2?B2+task:tab===4?B3+simQ:B4+ctlQ;
+function nameOf(i){const q=i<B1?[parts[i].ar,parts[i].en]:i<B2?[STEPS[i-B1].ar,STEPS[i-B1].en]:i<B3?[TASKS[i-B2].ar,TASKS[i-B2].en]:i<B4?SQ[i-B3].slice(1):CQ[i-B4].slice(1);
+  const sec=i===B1?1:i===B2?2:i===B3?4:i===B4?3:-1;return sec<0?q[L]:TABS[sec][L]+T('، ',': ')+q[L];}
+function go(i){first=false;part=null;const was=tab;
+  if(i>=END){tab=0;group='prod';first=true;step=task=simQ=ctlQ=0;show();return;}
+  if(i<B1){tab=0;part=parts[i];group=part.g;}else if(i<B2){tab=1;step=i-B1;}else if(i<B3){tab=2;task=i-B2;}
+  else if(i<B4){tab=4;simQ=i-B3;SIM.d3=false;}else{tab=3;ctlQ=i-B4;}
+  if(tab===was&&(tab===3||tab===4)){if(tab===4)simStage();guideUI();cue();}else show();
+  if(tab!==was){const b=$('tabs').querySelector('[data-t="'+tab+'"]');b.classList.add('now');setTimeout(()=>b.classList.remove('now'),3400);}}
+function guideUI(){const c=cur(),n=c+1;stage.classList.toggle('noguide',!guideOn);$('guide').hidden=!guideOn;$('bGuide').setAttribute('aria-pressed',guideOn);
+  $('gTxt').textContent=c<0&&first?T('ابدأ الجولة: ','Start the tour: ')+nameOf(0):n>=END?T('اكتملت الجولة. ابدأ من جديد','Tour complete. Start again'):T('التالي: ','Next: ')+nameOf(n);
+  $('gN').textContent=Math.max(c+1,0)+' / '+END;$('gBar').firstChild.style.width=Math.max(c+1,0)/END*100+'%';}
+function cue(){document.querySelectorAll('.cue').forEach(e=>e.classList.remove('cue'));if(!guideOn)return;let e=null;
+  if(tab===4){const k=SQ[simQ][0];e=k==='cmp'?$('ctRef'):$('s_'+k)?$('s_'+k).parentNode:view.querySelector('[data-sk="'+k+'"]').closest('.segl');}
+  else if(tab===3)e=$(CQ[ctlQ][0]).parentNode;
+  if(e){e.classList.add('cue');if($('body').contains(e)){const B=$('body'),y=e.getBoundingClientRect().top-B.getBoundingClientRect().top+B.scrollTop;
+    const smooth=!still&&simQ+ctlQ>0;B.scrollTo({top:tab===4&&simQ===0?0:Math.max(0,y-B.clientHeight/2+10),behavior:smooth?'smooth':'auto'});}}}
+$('gNext').onclick=()=>go(cur()+1);
+$('bGuide').onclick=()=>{guideOn=!guideOn;guideUI();cue();dirty=true;};
+/* the arrow in the 3D view glides from the last part to the current one */
+const aim={x:null,y:0,a:0},aimG=$('aimG');
+function aimAt(){ // [owner, local point, side it comes from]
+  if(tab===0&&part)return[part.o,part.at,part.dir,part.hid];
+  if(tab===1||tab===2){if(hl.length){const p=byK(hl[0]);return[p.o,p.at,p.dir,p.hid];}
+    if(tab===2&&task===0)return[top,V(0,TY+.28,.75),[.3,1]];return[gantry,V(0,.3,.1),[.2,1]];}
+  if(tab===3)return ctlQ?[gantry,V(0,.9,.3),[.2,1]]:[top,V(0,TY+.06,1.3),[.3,1]];
+  return null;}
+function layoutAim(){const t=guideOn?aimAt():null;if(!t||t[3]){aimG.style.display='none';if(!t)aim.x=null;return false;}
+  t[0].localToWorld(tmp.copy(t[1])).project(cam);const x=(tmp.x+1)/2*w,y=(1-tmp.y)/2*h;
+  let a=Math.atan2(t[2][1],t[2][0]);                       // label sits on this side, arrow comes from the other
+  const fits=q=>{const X=x-Math.cos(q)*72,Y=y-Math.sin(q)*72;return X>8&&X<w-8&&Y>8&&Y<h-8;};
+  for(const d of[0,.6,-.6,1.2,-1.2])if(fits(a+d)){a+=d;break;}
+  if(aim.x==null){aim.x=x;aim.y=y;aim.a=a;}
+  const da=Math.atan2(Math.sin(a-aim.a),Math.cos(a-aim.a));aim.x+=(x-aim.x)*.1;aim.y+=(y-aim.y)*.1;aim.a+=da*.1;
+  aimG.style.display='';aimG.setAttribute('transform','translate('+aim.x.toFixed(1)+','+aim.y.toFixed(1)+') rotate('+(aim.a*57.2958).toFixed(1)+')');
+  return Math.abs(x-aim.x)+Math.abs(y-aim.y)>.4||Math.abs(da)>.01;}
+let w=1,h=1,fitK=1;
+function resize(){w=stage.clientWidth||1;h=stage.clientHeight||1;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+  fitK=Math.max(1,1.06/cam.aspect);dirty=true;svg.setAttribute('viewBox','0 0 '+w+' '+h);for(const p of parts)p.x=null;}
+new ResizeObserver(resize).observe(stage);
+
+const tmp=V(0,0,0);
+function layoutLabels(){
+  const act=labelsOn?parts.filter(p=>p.on):[];
+  for(const p of parts){const v=act.includes(p)?'':'none';p.line.style.display=v;p.dot.style.display=v;}
+  const H=32,off=lim(Math.min(w,h)*.16,46,92);let moving=false;
+  const camZ=gantry.worldToLocal(tmp.copy(cam.position)).z,frontish=camZ>.5,backish=camZ<-.4;
+  gantry.getWorldPosition(tmp).project(cam);const gx=(tmp.x+1)/2*w,gy=(1-tmp.y)/2*h;
+  for(const p of act){
+    p.o.localToWorld(tmp.copy(p.at)).project(cam);p.ax=(tmp.x+1)/2*w;p.ay=(1-tmp.y)/2*h;
+    p.tx=p.ax+p.dir[0]*off;p.ty=p.ay+p.dir[1]*off;
+    if(p.o===rotor&&rotor.rotation.z){const dx=p.ax-gx,dy=p.ay-gy,l=Math.hypot(dx,dy)||1;p.tx=p.ax+dx/l*off*1.3;p.ty=p.ay+dy/l*off*1.3;}
+    p.hid=INNER.includes(p.k)?(!inside||!frontish):REAR.includes(p.k)?(!inside||!backish):['panel','estop','laser'].includes(p.k)?!frontish:false;
+  }
+  const cl=p=>{p.tx=lim(p.tx,p.w/2+8,w-p.w/2-8);p.ty=lim(p.ty,H/2+8,h-H/2-8);
+    if(p.tx+p.w/2>w-100&&p.ty<H/2+56)p.ty=H/2+56;}; // keep clear of the language button
+  act.forEach(cl);
+  for(let n=0;n<14;n++){for(let i=0;i<act.length;i++)for(let j=i+1;j<act.length;j++){
+      const a=act[i],b=act[j],ox=(a.w+b.w)/2+8-Math.abs(a.tx-b.tx),oy=H+8-Math.abs(a.ty-b.ty);
+      if(ox>0&&oy>0){const s=(a.ty<=b.ty?1:-1)*oy/2;a.ty-=s;b.ty+=s;}}
+    act.forEach(cl);}
+  for(const p of act){
+    if(p.x==null){p.x=p.tx;p.y=p.ty;}
+    p.x+=(p.tx-p.x)*.22;p.y+=(p.ty-p.y)*.22;if(Math.abs(p.tx-p.x)+Math.abs(p.ty-p.y)>.3)moving=true;
+    p.el.style.transform='translate('+(p.x-p.w/2).toFixed(1)+'px,'+(p.y-H/2).toFixed(1)+'px)';
+    p.el.classList.toggle('dim',p.hid);const o=p.hid?.35:1;p.line.style.opacity=o;p.dot.style.opacity=o;
+    p.line.setAttribute('x1',p.x);p.line.setAttribute('y1',p.y);p.line.setAttribute('x2',p.ax);p.line.setAttribute('y2',p.ay);
+    p.dot.setAttribute('cx',p.ax);p.dot.setAttribute('cy',p.ay);
+  }
+  return moving;
+}
+function covers(){ // the cover facing the viewer turns transparent
+  const z=gantry.worldToLocal(tmp.copy(cam.position)).z,f=inside&&z>.4,b=inside&&z<-.4;
+  const set=(m,o)=>{m.opacity=o;m.depthWrite=o===1;m.side=o===1?THREE.DoubleSide:THREE.FrontSide;};
+  set(cover,f?(close?.04:.13):1);set(liner,f?(close?.06:.2):1);set(coverB,b?.1:1);set(linerB,b?.2:1);
+  front.castShadow=!f;back.castShadow=!b;
+  front.renderOrder=linF.renderOrder=f?2:0;back.renderOrder=linB.renderOrder=b?2:0;
+}
+let last=performance.now();
+function tick(dt){
+  let busy=false;
+  const ease=(o,g,k,r,eps)=>{const d=g[k]-o[k];if(Math.abs(d)<eps)o[k]=g[k];else{o[k]+=d*(1-Math.exp(-r*dt));busy=true;}};
+  if(sweep){sweepT+=dt*sweepK;const T0=1.4,D=(sweep[1]-sweep[0])/.09,u=((sweepT-T0)/D);if(u>0){const m=u%2;goal.slide=sweep[0]+(sweep[1]-sweep[0])*(m<1?m:2-m);}if(tab===3)sync();}
+  ease(st,goal,'slide',6,.0005);ease(st,goal,'tilt',6,.05);
+  for(const k of['th','ph'])ease(orb,orbG,k,6,.0005);for(const k of['x','y','z','d'])ease(orb,orbG,k,5,.0005);
+  if(spinning)rotor.rotation.z-=dt*1.5*spinK;
+  top.position.z=HOME-st.slide;gantry.rotation.x=st.tilt*Math.PI/180;
+  drawScreen(fmt(Math.round(st.tilt)),Math.round(st.slide*100)*10);
+  const d=orb.d*fitK,sp=Math.sin(orb.ph);
+  cam.position.set(orb.x+d*sp*Math.sin(orb.th),orb.y+d*Math.cos(orb.ph),orb.z+d*sp*Math.cos(orb.th));cam.lookAt(orb.x,orb.y,orb.z);
+  scene.updateMatrixWorld();cam.updateMatrixWorld();covers();
+  if(layoutLabels())busy=true;if(layoutAim())busy=true;
+  renderer.render(scene,cam);dirty=busy;
+}
+function frame(now){if(window.__hold)return;requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.05);last=now;if(!simOn()&&(dirty||spinning||sweep))tick(dt);}
+window.ctTick=tick;
+/* ---------- parameter and dose simulator, on real CT slices ---------- */
+const REF={kv:120,ma:200,rot:.5,pitch:1,th:1,ir:0},SIM=Object.assign({ex:'abd',win:0,ref:false,d3:false},REF);
+const THK=[1.5,4.5,9],SN=352;
+const EXAMS={chest:['الصدر','Chest',9,300],abd:['البطن','Abdomen',11,300],pel:['الحوض','Pelvis',12,250]};
+const WINS={lung:['الرئة','Lung',1500,-600],soft:['الأنسجة الرخوة','Soft tissue',400,40],liver:['الكبد','Liver',150,60],bone:['العظم','Bone',2000,400]};
+const EW={chest:['lung','soft','bone'],abd:['soft','liver','bone'],pel:['soft','bone']};
+const HUV={},SCALE={};let noiseF=null,noiseI=null,simMsg=null;
+const ctc=$('ctimg'),cx2=ctc.getContext('2d'),simOn=()=>tab===4&&!SIM.d3;
+function blur(a,s){const n=SN,r=Math.ceil(s*3),k=[];let t=0;for(let i=-r;i<=r;i++){const v=Math.exp(-i*i/(2*s*s));k.push(v);t+=v;}
+  const b=new Float32Array(n*n),c=new Float32Array(n*n);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){let v=0;for(let i=-r;i<=r;i++)v+=k[i+r]*a[y*n+Math.min(n-1,Math.max(0,x+i))];b[y*n+x]=v/t;}
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){let v=0;for(let i=-r;i<=r;i++)v+=k[i+r]*b[Math.min(n-1,Math.max(0,y+i))*n+x];c[y*n+x]=v/t;}return c;}
+function unit(a){let m=0,s=0;for(const v of a)m+=v;m/=a.length;for(const v of a)s+=(v-m)*(v-m);s=Math.sqrt(s/a.length);return a.map(v=>(v-m)/s);}
+function makeNoise(){let q=7;const rnd=()=>{q=(q*16807)%2147483647;return q/2147483647;};
+  const w=new Float32Array(SN*SN);for(let i=0;i<w.length;i++)w[i]=Math.sqrt(-2*Math.log(rnd()))*Math.cos(6.283185*rnd());
+  const a=blur(w,.65),b=blur(w,2.2);noiseF=unit(a.map((v,i)=>v-.8*b[i]));  // band-limited grain, as in FBP
+  const c=blur(w,1.15);noiseI=unit(c.map((v,i)=>v-.6*b[i]));}               // coarser grain, as in IR
+function load(ex,t){const id=ex+t;if(HUV[id])return Promise.resolve(HUV[id]);
+  return new Promise(ok=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=SN;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+    const p=x.getImageData(0,0,SN,SN).data,h=new Float32Array(SN*SN);for(let i=0;i<h.length;i++)h[i]=p[i*4]*256+p[i*4+1]-1024;HUV[id]=h;
+    if(!SCALE[ex])SCALE[ex]=blur(h.map(v=>v>-300?1:v>-920?.75:.25),5);ok(h);};im.src=CTIMG[ex][t];});}
+/* relative model: dose ~ kVp^2.5 x mAs / pitch ; noise ~ 1/sqrt(dose x thickness) */
+const dose=s=>Math.pow(s.kv/120,2.5)*(s.ma*s.rot/s.pitch)/100;
+const noise=s=>Math.sqrt(1/(dose(s)*THK[s.th]/THK[1]))*(s.ir?.65:1);
+const time=s=>EXAMS[SIM.ex][3]/(40*s.pitch)*s.rot;
+function paint(ctx,ex,hu,s,W){const sg=EXAMS[ex][2]*noise(s),nz=s.ir?noiseI:noiseF,sc=SCALE[ex],g=({80:.35,100:.15,120:0,140:-.08})[s.kv],lo=W[3]-W[2]/2,k=255/W[2];
+  const im=ctx.createImageData(SN,SN),d=im.data;
+  for(let i=0;i<hu.length;i++){let v=hu[i];if(v>100)v+=(v-100)*g;v+=nz[i]*sg*sc[i];const q=(v-lo)*k;d[i*4]=d[i*4+1]=d[i*4+2]=q;d[i*4+3]=255;}
+  ctx.putImageData(im,0,0);}
+async function simDraw(){const s=SIM.ref?REF:SIM,ex=SIM.ex,hu=await load(ex,s.th);if(!noiseF)makeNoise();if(ex!==SIM.ex)return;
+  const W=WINS[EW[ex][SIM.win]];paint(cx2,ex,hu,s,W);
+  $('ctTxt').innerHTML=(SIM.ref?T('الإعداد المرجعي','Reference')+'<br>':'')+'<bdi dir="ltr">'+s.kv+' kVp · '+s.ma+' mA · '+s.rot.toFixed(1)+' s</bdi><br><bdi dir="ltr">Pitch '+s.pitch.toFixed(1)+' · '+THK[s.th]+' mm · '+(s.ir?'IR':'FBP')+'</bdi><br><bdi dir="ltr">WW '+W[2]+' / WL '+W[3]+'</bdi>';}
+const pct=v=>{const n=Math.round((v-1)*100);return'<bdi dir="ltr">'+(n>0?'+':n<0?'−':'')+Math.abs(n)+'%</bdi>';};
+const WHY={
+ ma:[['زيادة mA تعني فوتونات أكثر، والجرعة تتناسب معها طرديًا.','More mA means more photons; dose rises in direct proportion.'],['خفض mA يقلل عدد الفوتونات، فتنخفض الجرعة ويزداد التشويش.','Less mA means fewer photons: dose falls and noise rises.']],
+ kv:[['kVp أعلى: اختراق أكبر وتشويش أقل، لكن الجرعة أعلى وتباين العظم واليود أقل.','Higher kVp: more penetration and less noise, but more dose and less bone and iodine contrast.'],['kVp أقل: جرعة أقل وتباين أعلى للعظم واليود، لكن التشويش أكبر، خصوصًا في المريض كبير الحجم.','Lower kVp: less dose and more bone and iodine contrast, but more noise, especially in larger patients.']],
+ rot:[['زمن دورة أطول يزيد mAs، لكنه يزيد احتمال تشويه الحركة.','A longer rotation raises mAs but makes motion artifact more likely.'],['دورة أسرع تقلل تشويه الحركة والجرعة، لكن mAs أقل والتشويش أعلى.','A faster rotation cuts motion artifact and dose, but lowers mAs and raises noise.']],
+ pitch:[['Pitch أعلى: الطاولة أسرع والفحص أقصر والجرعة أقل، مع تشويش أكبر عند ثبات mA.','Higher pitch: faster table, shorter scan and less dose, with more noise if mA is fixed.'],['Pitch أقل: تداخل أكبر بين الدورات، فتزداد الجرعة ويطول الفحص ويقل التشويش.','Lower pitch: more overlap between rotations, so dose and scan time rise and noise falls.']],
+ th:[['شريحة أسمك: تشويش أقل دون تغيير الجرعة، لكن تأثير الحجم الجزئي يخفي التفاصيل الصغيرة.','Thicker slice: less noise at the same dose, but partial volume hides small detail.'],['شريحة أرق: تفاصيل أدق وتأثير حجم جزئي أقل، مع تشويش أكبر.','Thinner slice: finer detail and less partial volume, with more noise.']],
+ ir:[['إعادة البناء التكرارية تخفض التشويش عند الجرعة نفسها، ما يسمح بخفض mA.','Iterative reconstruction lowers noise at the same dose, which lets you reduce mA.'],['الإسقاط الخلفي المرشح سريع، لكنه يُظهر تشويشًا أكثر عند الجرعات المنخفضة.','Filtered back-projection is fast but shows more noise at low dose.']]};
+function setParam(k,v){const old=Object.assign({},SIM);if(old[k]===v)return;SIM[k]=v;SIM.ref=false;simMsg={k,up:v>old[k]?0:1};simUI();simDraw();spinK=.5/SIM.rot;sweepK=SIM.pitch*.5/SIM.rot;}
+function verdict(){const d=dose(SIM),n=noise(SIM);
+  if(d<=.605&&n<=1.151)return['ok',T('أنجزت التحدي: الجرعة أقل بـ 40% والتشويش ضمن الحد.','Challenge met: dose down 40% with noise within the limit.')];
+  if(n>1.7)return['bad',T('التشويش مرتفع: قد تختفي الآفات منخفضة التباين.','Noise is high: low-contrast lesions may be missed.')];
+  if(d>1.5)return['bad',T('الجرعة أعلى بكثير من المرجع. راجع مبدأ ALARA.','Dose is well above the reference. Apply ALARA.')];
+  return['',T('التحدي: اخفض الجرعة 40% مع إبقاء زيادة التشويش أقل من 15%.','Challenge: cut dose by 40% while keeping the noise increase under 15%.')];}
+function simUI(){const v=verdict();
+  $('mD').innerHTML=pct(dose(SIM));$('mN').innerHTML=pct(noise(SIM));$('mT').innerHTML='<bdi dir="ltr">'+time(SIM).toFixed(1)+' s</bdi>';
+  $('why').textContent=simMsg?WHY[simMsg.k][simMsg.up][L]:T('غيّر أي معامل وراقب الصورة والجرعة والتشويش مقارنة بالإعداد المرجعي.','Change any setting and watch the image, dose and noise against the reference.');
+  $('verd').textContent=v[1];$('verd').className=v[0];
+  document.querySelectorAll('#view [data-sk]').forEach(b=>b.setAttribute('aria-pressed',String(SIM[b.dataset.sk])===b.dataset.sv));
+  for(const[k,u]of[['ma',' mA'],['rot',' s'],['pitch','']]){const i=$('s_'+k);i.value=SIM[k];$('o_'+k).textContent=(k==='ma'?SIM.ma:SIM[k].toFixed(1))+u;}
+  $('ctRef').setAttribute('aria-pressed',SIM.ref);}
+function simHTML(){const seg=(k,a,lab)=>'<div class="segl"><span>'+lab+'</span><div class="seg">'+a.map(q=>'<button data-sk="'+k+'" data-sv="'+q[0]+'"><bdi>'+q[1]+'</bdi></button>').join('')+'</div></div>';
+  const rng=(k,l,a,b,c)=>'<div class="ctl"><label for="s_'+k+'">'+l+'</label><output id="o_'+k+'"></output><input id="s_'+k+'" type="range" min="'+a+'" max="'+b+'" step="'+c+'"></div>';
+  return'<div class="met"><div><span>'+T('الجرعة','Dose')+'</span><b id="mD"></b></div><div><span>'+T('التشويش','Noise')+'</span><b id="mN"></b></div><div><span>'+T('زمن الفحص','Scan time')+'</span><b id="mT"></b></div></div>'+
+  '<p id="why"></p><p id="verd"></p>'+seg('ex',Object.keys(EXAMS).map(k=>[k,EXAMS[k][L]]),T('المنطقة','Region'))+
+  rng('ma',T('تيار الأنبوب (mA)','Tube current (mA)'),50,500,10)+seg('kv',[80,100,120,140].map(v=>[v,v]),'kVp')+
+  rng('pitch','Pitch',.5,1.5,.1)+rng('rot',T('زمن الدورة','Rotation time'),.3,1,.1)+
+  seg('th',THK.map((v,i)=>[i,v]),T('سماكة الشريحة (mm)','Slice thickness (mm)'))+seg('ir',[[0,'FBP'],[1,'IR']],T('إعادة البناء','Reconstruction'))+
+  '<div class="row" style="grid-template-columns:1fr"><button id="simReset">'+T('العودة إلى الإعداد المرجعي','Return to reference settings')+'</button></div>'+
+  '<p class="src">'+T('النسب مقارنة بالإعداد المرجعي <bdi dir="ltr">(120 kVp, 200 mA, 0.5 s, pitch 1.0, 4.5 mm)</bdi>. نموذج تعليمي مبسط بقيم نسبية، لا يصلح لحساب جرعة مريض أو لاختيار بروتوكول. زمن الفحص بافتراض عرض حزمة <bdi dir="ltr">40 mm</bdi>.','Percentages are relative to the reference (120 kVp, 200 mA, 0.5 s, pitch 1.0, 4.5 mm). Simplified teaching model with relative values; not for patient dose calculation or protocol selection. Scan time assumes a 40 mm beam width.')+'</p>'+
+  '<p class="src">'+T('الصور: مقاطع CT حقيقية مجهولة الهوية من مجموعة','Images: real, de-identified CT slices from the')+' <a href="https://zenodo.org/records/10047292" target="_blank" rel="noopener"><bdi>TotalSegmentator v2.0.1</bdi></a>'+T('، Wasserthal وآخرون، مستشفى جامعة بازل، برخصة ',' dataset, Wasserthal et al., University Hospital Basel, ')+'<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener"><bdi>CC BY 4.0</bdi></a>. '+T('عُدّلت بالقص والتنقية، والتشويش المضاف محاكى.','Modified: cropped and denoised; added noise is simulated.')+'</p>';}
+function simStage(){const on=simOn();$('ct').hidden=!on;$('ct3d').hidden=tab!==4;$('ct3d').textContent=SIM.d3?T('الصورة','Image'):T('عرض الجهاز','3D scanner');$('ctRef').textContent=T('قارن بالمرجع','Compare');
+  $('wins').innerHTML=EW[SIM.ex].map((k,i)=>'<button data-w="'+i+'" aria-pressed="'+(i===SIM.win)+'">'+WINS[k][L]+'</button>').join('');}
+function simShow(){view.oninput=e=>{const k=e.target.id.slice(2);if(k in REF)setParam(k,+e.target.value);};
+  $('simReset').onclick=()=>{Object.assign(SIM,REF,{ref:false});simMsg=null;spinK=sweepK=1;simUI();simDraw();};simUI();simStage();simDraw();}
+$('ct3d').onclick=()=>{SIM.d3=!SIM.d3;simStage();dirty=true;if(!SIM.d3)simDraw();};
+$('ctRef').onclick=()=>{SIM.ref=!SIM.ref;$('ctRef').setAttribute('aria-pressed',SIM.ref);simDraw();};
+$('wins').onclick=e=>{const b=e.target.closest('button');if(b){SIM.win=+b.dataset.w;simStage();simDraw();}};
+/* put the same real slices on the operator console */
+(async()=>{const c=AXC,x=c.getContext('2d');makeNoise();const t=document.createElement('canvas');t.width=t.height=SN;const tx=t.getContext('2d');
+  x.fillStyle='#000';x.fillRect(0,0,944,592);
+  for(const[ex,w,X,Y,S,n]of[['abd','soft',12,12,568,'ABDOMEN'],['chest','lung',600,8,284,'CHEST'],['pel','bone',600,300,284,'PELVIS']]){const h=await load(ex,1);paint(tx,ex,h,REF,WINS[w]);x.drawImage(t,X,Y,S,S);x.fillStyle='#7fd6d9';x.font='600 24px system-ui,sans-serif';x.fillText(n,X+8,Y+26);}
+  AXT.needsUpdate=true;dirty=true;})();
+
+resize();show();requestAnimationFrame(frame);
+})();
+
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
