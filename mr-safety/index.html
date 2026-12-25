@@ -306,6 +306,51 @@ body.flow .sf{padding:10px 16px;flex-wrap:wrap;gap:8px}
 body.flow .sf .mid{display:none}
 body.flow .bar{position:sticky;bottom:0}
 body.flow .big{font-size:48px}
+
+/* fill the whole screen: the slide takes the window's own shape, with no dark border */
+.viewer{height:100vh;height:100dvh}
+.fit{padding:0;overflow:hidden}
+.frame{width:calc(var(--fw,1280px)*var(--s,1));height:calc(var(--fh,720px)*var(--s,1))}
+.slide{width:var(--fw,1280px);height:var(--fh,720px);border-radius:0;box-shadow:none}
+body:not(.flow) .v3{height:calc(var(--h,290px) + var(--xh,0px))}
+body:not(.flow) .mag .v3{height:calc(430px + var(--xh,0px))}
+#full{min-width:44px;padding:9px 12px;font-size:18px;line-height:1}
+body.flow{overflow-x:hidden}
+body.flow .viewer{height:auto;min-height:100vh;min-height:100dvh;grid-template-rows:1fr auto}
+body.flow .fit{padding:0;display:grid;place-items:stretch;overflow:visible}
+body.flow .frame{display:grid;min-width:0}
+body.flow .slide{height:auto;min-height:100%;grid-template-rows:auto 1fr auto;overflow:visible}
+body.flow .sh,body.flow .sb,body.flow .tt,body.flow .sf{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+body.flow .sh{padding-top:14px;padding-bottom:2px}
+body.flow .kicker{font-size:12px}
+body.flow h1{font-size:28px;margin-top:3px}
+body.flow .rule{margin-top:8px}
+body.flow .sb{padding-top:8px;padding-bottom:12px;gap:12px}
+body.flow .pts{gap:2px}
+body.flow .pts li{font-size:16.5px;line-height:1.35;padding:5px 8px}
+body.flow .pts li:not(.in),body.flow .oc li:not(.in),body.flow .ol .r:not(.in){display:none}
+body.flow .ex{padding:12px;border-radius:14px}
+body.flow .extitle{margin-bottom:8px}
+body.flow .v3{height:clamp(210px,34vh,420px)}
+body.flow .item3 .v3{height:170px}
+body.flow .mag .v3{height:clamp(240px,40vh,520px)}
+body.flow .tt{padding-top:18px;padding-bottom:8px;gap:8px;align-content:center;align-self:stretch}
+body.flow .meta{margin-top:14px;font-size:16px;gap:5px 14px}
+body.flow .chip{margin-top:12px}
+body.flow .bar{position:sticky;bottom:0;z-index:5;padding:8px max(12px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left))}
+body.flow .nb{min-height:44px}
+/* a phone held sideways: text and model side by side */
+body.flow.side .sb:not(.solo){grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px}
+body.flow.side .tt{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+body.flow.side .v3{height:clamp(190px,56vh,320px)}
+body.flow.side .sh h1{font-size:24px}
+body.flow.side .bar{padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom,0px))}
+@media(max-width:420px){body.flow .bar .info{font-size:11px}}
+body.flow .sb{align-content:start}
+@media(max-width:600px){body.flow .slide:not(.first) .sf{display:none}body.flow .secs{display:none}body.flow .sf .pg{margin-left:auto}body.flow .v3{height:clamp(200px,31vh,300px)}body.flow .mag .v3{height:clamp(230px,38vh,420px)}}
+body.flow.side .slide:not(.first) .sf{display:none}
+/* tablet held upright */
+@media(min-width:601px) and (orientation:portrait){body.flow .pts li{font-size:21px;padding:9px 10px}body.flow h1{font-size:38px}body.flow .tt h1{font-size:76px}body.flow .sh,body.flow .sb,body.flow .tt,body.flow .sf{padding-left:36px;padding-right:36px}body.flow .sh{padding-top:28px}body.flow .sb{padding-top:16px;gap:24px}body.flow .meta{font-size:19px}body.flow .oc .tx{font-size:20px}body.flow .v3{height:clamp(300px,38vh,520px)}}
 </style>
 
 <div class="viewer">
@@ -314,6 +359,7 @@ body.flow .big{font-size:48px}
     <button class="nb" id="back">Back</button>
     <span class="info" id="info"></span>
     
+    <button class="nb" id="full" aria-label="Full screen" title="Full screen" hidden>⛶</button>
     <button class="nb" id="install" hidden>Install</button>
     <button class="nb primary" id="next">Next</button>
   </nav>
@@ -742,7 +788,7 @@ function go(i,full){
   built=full?steps.length:0;
   if(full) slideEl.classList.add("all");
   if(!V3.apply(slideEl,s)&&s.init) s.init(slideEl);
-  requestAnimationFrame(()=>requestAnimationFrame(paint));
+  slideEl.classList.toggle("first",cur===0);scrollTo(0,0);requestAnimationFrame(()=>requestAnimationFrame(paint));
 }
 function next(){if(!PLAIN&&built<steps.length){built++;paint();}else if(cur<S.length-1)go(cur+1);}
 function back(){if(!PLAIN&&built>0&&!slideEl.classList.contains("all")){built--;paint();}else if(cur>0)go(cur-1,true);}
@@ -753,12 +799,17 @@ document.addEventListener("keydown",e=>{if(e.target.matches&&e.target.matches("i
 
 
 /* fit the 16:9 canvas; flow layout on narrow screens */
-function fit(){const fitEl=$("#fit");const narrow=window.innerWidth<720&&!document.body.classList.contains("rec");document.body.classList.toggle("flow",narrow);
-  if(narrow){document.documentElement.style.removeProperty("--s");return;}
-  const pad=document.body.classList.contains("rec")?0:32;const w=fitEl.clientWidth-pad,h=fitEl.clientHeight-(document.body.classList.contains("rec")?0:36);
-  document.documentElement.style.setProperty("--s",Math.max(.2,Math.min(w/1280,h/720)).toFixed(4));}
+function fit(){const root=document.documentElement,B=document.body.classList,w=innerWidth,H=innerHeight,rec=B.contains("rec");
+  const flow=!rec&&(w<720||H<480||w<H);B.toggle("flow",flow);B.toggle("side",flow&&w>=640&&w>H);
+  if(flow){["--s","--fw","--fh","--xh"].forEach(k=>root.style.removeProperty(k));return;}
+  const f=$("#fit"),cw=f.clientWidth,ch=f.clientHeight,s=Math.max(.2,Math.min(cw/1280,ch/720));
+  root.style.setProperty("--s",s.toFixed(4));root.style.setProperty("--fw",(cw/s).toFixed(1)+"px");root.style.setProperty("--fh",(ch/s).toFixed(1)+"px");
+  root.style.setProperty("--xh",Math.min(200,Math.max(0,ch/s-720)).toFixed(0)+"px");}
 window.addEventListener("resize",fit);
 window.__go=go;window.__next=next;window.__fit=fit;window.__state=()=>({cur,built,steps:steps.length,n:S.length});
+{const F=$("#full"),D=document,E=D.documentElement;if(D.fullscreenEnabled||D.webkitFullscreenEnabled){F.hidden=false;
+  F.onclick=()=>{try{const on=D.fullscreenElement||D.webkitFullscreenElement,p=on?(D.exitFullscreen||D.webkitExitFullscreen).call(D):(E.requestFullscreen||E.webkitRequestFullscreen).call(E);if(p&&p.catch)p.catch(()=>{});}catch(e){}};
+  D.addEventListener("fullscreenchange",()=>{F.setAttribute("aria-pressed",!!D.fullscreenElement);fit();});}}
 fit();go(0);
 if(!PLAIN) V3.load(()=>{const s=S[cur];if(!slideEl.querySelector("#lb")) V3.apply(slideEl,s);});
 })();
